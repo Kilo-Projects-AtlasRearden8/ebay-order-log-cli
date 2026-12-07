@@ -222,22 +222,37 @@ def cmd_due(args: argparse.Namespace, store: OrderStore) -> int:
     today = date.today()
     orders = store.all()
     upcoming = []
+    overdue = []
     for o in orders:
         if not o.get("delivery_date"):
             continue
         delivery = parse_date(o["delivery_date"])
         window = int(o.get("return_window_days", DEFAULT_RETURN_WINDOW_DAYS))
         left = days_until_deadline(delivery, window, today)
-        if left <= args.days and is_return_open(delivery, window, today):
+        if left < 0:
+            overdue.append((o, left))
+        elif left <= args.days:
             upcoming.append((o, left))
+    overdue.sort(key=lambda pair: pair[1])
     upcoming.sort(key=lambda pair: pair[1])
-    if not upcoming:
-        print(f"No returns due within the next {args.days} days.")
+    if not overdue and not upcoming:
+        print(f"No returns due within the next {args.days} days, and none overdue.")
         return 0
-    print(f"Returns due within {args.days} days (as of {format_date(today)}):")
-    for o, left in upcoming:
-        deadline = format_date(return_deadline(parse_date(o["delivery_date"]), int(o.get("return_window_days", DEFAULT_RETURN_WINDOW_DAYS))))
-        print(f"  #{o.get('id')} {str(o.get('item',''))[:30]:<30} deadline {deadline} ({left} day{'s' if left != 1 else ''} left) ${float(o.get('sale_price', 0)):.2f}")
+    if overdue:
+        print(f"OVERDUE return windows (as of {format_date(today)}):")
+        for o, left in overdue:
+            delivery = parse_date(o["delivery_date"])
+            window = int(o.get("return_window_days", DEFAULT_RETURN_WINDOW_DAYS))
+            deadline = format_date(return_deadline(delivery, window))
+            print(f"  #{o.get('id')} {str(o.get('item',''))[:30]:<30} deadline {deadline} ({abs(left)} day{'s' if abs(left) != 1 else ''} overdue) ${float(o.get('sale_price', 0)):.2f}")
+        print()
+    if upcoming:
+        print(f"Returns due within the next {args.days} days (as of {format_date(today)}):")
+        for o, left in upcoming:
+            delivery = parse_date(o["delivery_date"])
+            window = int(o.get("return_window_days", DEFAULT_RETURN_WINDOW_DAYS))
+            deadline = format_date(return_deadline(delivery, window))
+            print(f"  #{o.get('id')} {str(o.get('item',''))[:30]:<30} deadline {deadline} ({left} day{'s' if left != 1 else ''} left) ${float(o.get('sale_price', 0)):.2f}")
     return 0
 
 
@@ -267,6 +282,14 @@ def cmd_fee(args: argparse.Namespace, store: OrderStore) -> int:
     print(f"eBay fees:     ${args.fees:.2f} ({rate:.1f}% of sale)")
     print(f"Net profit:    ${profit:.2f}")
     return 0
+
+
+def cmd_remove(args: argparse.Namespace, store: OrderStore) -> int:
+    if store.remove(args.id):
+        print(f"Removed order #{args.id}.")
+        return 0
+    print(f"No order with id {args.id} found.")
+    return 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -305,6 +328,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_fee.add_argument("--shipping-cost", type=float, default=0.0)
     p_fee.add_argument("--fees", type=float, default=0.0)
     p_fee.set_defaults(func=cmd_fee)
+
+    p_remove = sub.add_parser("remove", help="Remove an order by id")
+    p_remove.add_argument("--id", type=int, required=True, help="Order id to remove")
+    p_remove.set_defaults(func=cmd_remove)
 
     return parser
 

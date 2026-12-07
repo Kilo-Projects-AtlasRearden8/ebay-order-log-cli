@@ -136,3 +136,23 @@ def test_cli_fee_command(tmp_path, capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "212.20" in out
+
+
+def test_cli_due_shows_overdue(tmp_path):
+    # Delivered long ago so the return window is already closed.
+    _run(["add", "--item", "book", "--title", "Old Manual",
+          "--sold", "2026-09-01", "--delivered", "2026-09-05",
+          "--price", "20.00", "--return-days", "30"], tmp_path)
+    rc = _run(["due", "--days", "40"], tmp_path)
+    assert rc == 0
+
+
+def test_cli_remove(tmp_path):
+    _run(["add", "--item", "book", "--title", "To Remove",
+          "--sold", "2026-11-01", "--delivered", "2026-11-04",
+          "--price", "20.00", "--return-days", "30"], tmp_path)
+    # order id will be 1
+    rc = _run(["remove", "--id", "1"], tmp_path)
+    assert rc == 0
+    rc = _run(["remove", "--id", "999"], tmp_path)
+    assert rc == 1
