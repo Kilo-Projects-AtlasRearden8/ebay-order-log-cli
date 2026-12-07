@@ -1,0 +1,6 @@
+Problem: eBay resellers have no simple local log of orders, ship dates, return deadlines, and fees, so they miss return windows and misprice items. Example: Dylan sells a used camera lens on eBay for $240; the buyer has 30 days from delivery to open a return, but Dylan relies on memory and the eBay app, which buries the deadline, so the return window lapses before he notices and he eats a $240 loss plus return shipping.
+Who: Part-time eBay resellers and small online sellers (books, media, electronics, clothing) who ship a handful of orders per week and track everything manually.
+Today: They use the eBay app, email, or memory; eBay Seller Hub shows orders but no offline return-deadline log or fee-per-item breakdown, and spreadsheets require manual date math that is error-prone.
+Alternatives: eBay Seller Hub (web-only, no local storage, no return-window alerts, requires account/API access) and generic spreadsheets like Excel/Google Sheets (manual entry, no automated date or fee math, no CSV export workflow built in).
+Why this wins: A tiny local-first Python CLI that stores orders in JSON, computes return deadlines and per-item fees automatically, flags orders approaching their return window, and exports CSV — no API keys, no network, works offline, and fits a beginner-friendly reselling workflow.
+VERDICT: BUILD
